@@ -1,0 +1,31 @@
+version: "3.9"
+
+services:
+  trt-llm:
+    image: nvcr.io/nvidia/tensorrt-llm/release:1.2.0rc1
+    container_name: trt-llm
+    restart: unless-stopped
+    ports:
+      - "8888:8888"
+    volumes:
+      # 把本地模型目录挂载进容器
+      - ./models:/workspace/models
+      - ./start_trtllm:/workspace/start_trtllm
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    environment:
+      # 避免 OOM 问题，可选
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+    shm_size: 2g  # 给 TensorRT 充足共享内存
+    ulimits:
+      memlock: -1
+      stack: 67108864
+    ipc: host
+    entrypoint: ["/workspace/start_trtllm/qwen3-1.7b.sh"]
+
